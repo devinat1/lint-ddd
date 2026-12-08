@@ -9,14 +9,8 @@ export const eslintConfigSource = `import { defineConfig } from "lint-ddd";
 export default defineConfig();
 `;
 
-/**
- *
- */
 export const isOurEslintConfig = (source) => source.trim() === eslintConfigSource.trim();
 
-/**
- *
- */
 export const usesOurConfig = (source) => source.includes('from "lint-ddd"') && source.includes('defineConfig(');
 
 export const workflowSource = `name: lint
@@ -36,19 +30,10 @@ jobs:
       - run: npx eslint .
 `;
 
-/**
- *
- */
 export const isOurWorkflow = (source) => source.trim() === workflowSource.trim();
 
-/**
- *
- */
 export const workflowPath = (rootPath) => join(rootPath, '.github', 'workflows', 'lint.yml');
 
-/**
- *
- */
 export const installWorkflow = (rootPath) => {
   const filePath = workflowPath(rootPath);
   if (existsSync(filePath) && !isOurWorkflow(readFileSync(filePath, 'utf8'))) {
@@ -58,9 +43,6 @@ export const installWorkflow = (rootPath) => {
   writeFileSync(filePath, workflowSource);
 };
 
-/**
- *
- */
 export const readSelection = (rootPath) => {
   const readJson = (filePath) => {
     try {
@@ -78,9 +60,6 @@ export const readSelection = (rootPath) => {
   return parseSelection(readJson(filePath));
 };
 
-/**
- *
- */
 export const writeSelection = (rootPath, selection) => {
   writeFileSync(join(rootPath, manifestName), `${JSON.stringify(orderSelection(selection), null, 2)}\n`);
 };

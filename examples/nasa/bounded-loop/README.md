@@ -4,7 +4,7 @@ Rule id: `policy/bounded-loop`
 
 Group: nasa
 
-Applies to: `while` and `do`. `for` stays banned by `no-restricted-syntax`.
+Applies to: `while` and `do`.
 
 `bad.ts` loops while a flag is true.
 

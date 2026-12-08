@@ -8,17 +8,9 @@ Applies to: the linted project. Presentation adds more selectors in `presentatio
 
 This one rule bans several syntax patterns. Each pair below isolates one pattern.
 
-`let.bad.ts` reassigns `total` with `let`. The message is: use const and immutable transformations instead of let.
-
-`let.good.ts` returns `count + 1` and does not reassign a binding.
-
 `var.bad.ts` declares `total` with `var`.
 
 `var.good.ts` declares `total` with `const`.
-
-`for.bad.ts` uses `for...of`. The message is: use array or stream methods instead of loop statements. `for`, `for...in`, and `for...of` are all banned.
-
-`for.good.ts` uses `map`.
 
 `non-null.bad.ts` writes `name!`. The message is: narrow nullable values instead of asserting non-null.
 

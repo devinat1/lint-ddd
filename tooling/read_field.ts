@@ -1,12 +1,6 @@
-/**
- *
- */
 export const readField = <Value, Key extends keyof Value>({ value, key }: { value: Value; key: Key }): Value[Key] =>
   value[key];
 
-/**
- *
- */
 export const readPath = <Value, First extends keyof Value, Second extends keyof Value[First]>({
   value,
   first,
@@ -24,9 +18,6 @@ export const readPath = <Value, First extends keyof Value, Second extends keyof 
   return inner[second];
 };
 
-/**
- *
- */
 export const readFieldIf = <Value, Key extends keyof Value>({
   value,
   key,

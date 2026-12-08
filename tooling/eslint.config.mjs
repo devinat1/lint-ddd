@@ -35,9 +35,6 @@ const ruleIsUsed = (selection, ruleId) => {
   return isRuleActive({ selection, ruleId }) || off3.includes(ruleId);
 };
 
-/**
- *
- */
 export const typeAwarePolicies = new Set([
   'policy/boolean-prefix',
   'policy/named-parameters',
@@ -51,9 +48,6 @@ export const typeAwarePolicies = new Set([
   'policy/no-enum-boolean',
 ]);
 
-/**
- *
- */
 export const usesTypeChecker = (selection) =>
   ruleIds.some(
     (ruleId) =>
@@ -61,9 +55,6 @@ export const usesTypeChecker = (selection) =>
       (ruleId.startsWith('@typescript-eslint/') || typeAwarePolicies.has(ruleId)),
   );
 
-/**
- *
- */
 export const typeCheckerLanguage = ({ rootPath, providesParser }) => ({
   parserOptions: {
     projectService: false,
@@ -73,9 +64,6 @@ export const typeCheckerLanguage = ({ rootPath, providesParser }) => ({
   ...(providesParser ? {} : { parser: typescriptEslint.parser }),
 });
 
-/**
- *
- */
 export const hostPlugins = (selection) => {
   const plugins = {};
   const groups2 = selection.groups;
@@ -93,16 +81,13 @@ export const hostPlugins = (selection) => {
       plugins['check-file'] = checkFilePlugin;
     }
   }
-  if (ruleIsUsed(selection, 'jsdoc/require-jsdoc') || ruleIsUsed(selection, 'jsdoc/no-types')) {
+  if (ruleIsUsed(selection, 'jsdoc/no-types')) {
     plugins.jsdoc = jsdocPlugin;
   }
 
   return Object.keys(plugins).length === 0 ? undefined : plugins;
 };
 
-/**
- *
- */
 export const typescriptBlock = (selection) => {
   const groups3 = selection.groups;
   if (groups3.includes('codely')) {
@@ -116,9 +101,6 @@ export const typescriptBlock = (selection) => {
   };
 };
 
-/**
- *
- */
 export const pushCodeStyle = ({ blocks, selection, rootPath }) => {
   const codeStyleRules = { ...(configuredRules(selection, Object.entries(codeRules)) ?? {}) };
   const groups6 = selection.groups;
@@ -143,9 +125,6 @@ export const pushCodeStyle = ({ blocks, selection, rootPath }) => {
   }
 };
 
-/**
- *
- */
 export const pushStrictTypes = ({ blocks, selection, rootPath, strictRules }) => {
   const hasActiveStrictRule = Object.keys(strictRules).some((ruleId) => isRuleActive({ selection, ruleId }));
   const selectedStrictRules = configuredRules(selection, Object.entries(strictRules));
@@ -197,9 +176,6 @@ const baseBlocks = ({ selection, rootPath }) => {
   return blocks;
 };
 
-/**
- *
- */
 export const magicNumbers = [
   'error',
   {
@@ -214,9 +190,6 @@ export const magicNumbers = [
   },
 ];
 
-/**
- *
- */
 export const jsxSyntax = (selection) => {
   const codeSyntax = codeRules['no-restricted-syntax'];
   const norestrictedsyntax = frontendRules['no-restricted-syntax'];
@@ -234,9 +207,6 @@ export const jsxSyntax = (selection) => {
   return jsxOnlySyntax;
 };
 
-/**
- *
- */
 export const layerPolicySpecs = [
   {
     files: ['src/{domain,ports,application,adapters,composition,presentation}/**/*.{ts,tsx}'],
@@ -250,9 +220,6 @@ export const layerPolicySpecs = [
   { files: ['src/{domain,ports}/**/*.ts'], specs: [['policy/readonly-model', 'error']] },
 ];
 
-/**
- *
- */
 export const pushLayerPolicies = ({ blocks, selection }) => {
   layerPolicySpecs.forEach(({ files, specs }) => {
     const rules = configuredRules(selection, specs);
@@ -263,9 +230,6 @@ export const pushLayerPolicies = ({ blocks, selection }) => {
   });
 };
 
-/**
- *
- */
 export const pushSourcePolicies = ({ blocks, selection }) => {
   const conventionRules = configuredRules(selection, [
     ['policy/boolean-prefix', 'error'],
@@ -360,9 +324,6 @@ const policyBlocks = (selection) => {
   return blocks;
 };
 
-/**
- *
- */
 export const boundaryElements = [
   { type: 'domain', pattern: 'src/domain', partialMatch: false },
   { type: 'ports', pattern: 'src/ports', partialMatch: false },
@@ -375,9 +336,6 @@ export const boundaryElements = [
   { type: 'tooling', pattern: 'tooling', partialMatch: false },
 ];
 
-/**
- *
- */
 export const boundaryDependencies = {
   domain: ['domain'],
   ports: ['domain', 'ports'],
@@ -390,9 +348,6 @@ export const boundaryDependencies = {
   tooling: ['*'],
 };
 
-/**
- *
- */
 export const externalDependencies = {
   domain: ['zod'],
   ports: ['zod'],
@@ -412,9 +367,6 @@ export const externalDependencies = {
   ],
 };
 
-/**
- *
- */
 export const boundaryFiles = [
   { category: 'test', pattern: '**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}', exclusive: true },
   { category: 'test', pattern: 'tests/**', exclusive: true },
@@ -423,14 +375,8 @@ export const boundaryFiles = [
   { category: 'tooling', pattern: '*.config.mjs', exclusive: true },
 ];
 
-/**
- *
- */
 export const selectRole = (role) => [{ element: { type: role } }, { file: { categories: [role] } }];
 
-/**
- *
- */
 export const boundaryPolicies = () => [
   {
     dependency: { relationship: { to: 'internal' } },
@@ -539,7 +485,7 @@ const nasaBlocks = (selection) => {
   const astRules = configuredRules(selection, [
     ['no-labels', 'error'],
     ['policy/no-recursion', 'error'],
-    ['policy/bounded-loop', isRuleActive({ selection, ruleId: 'no-restricted-syntax' }) ? 'off' : 'error'],
+    ['policy/bounded-loop', 'error'],
     ['policy/smallest-scope', 'error'],
   ]);
   const checked = configuredRules(selection, [['policy/checked-return', 'error']]);
@@ -562,9 +508,6 @@ const nasaBlocks = (selection) => {
   return blocks;
 };
 
-/**
- *
- */
 export const defineConfig = (rootPath = process.cwd(), selection = readSelection(rootPath)) => [
   ...baseBlocks({ selection, rootPath }),
   ...styleOverrides(selection),

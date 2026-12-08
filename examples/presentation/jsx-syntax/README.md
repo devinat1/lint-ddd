@@ -8,10 +8,6 @@ Applies to: `**/*.{tsx,jsx}` when the presentation group is on
 
 ESLint reports these selectors as `no-restricted-syntax`. They are added by the presentation group. The code-style folder holds the other selectors for this same rule id.
 
-`semantic.bad.tsx` renders `<h1>`. Layout and prose use `div` or `span`, not `p`, headings, `section`, `article`, `header`, `footer`, `main`, `nav`, or `aside`.
-
-`semantic.good.tsx` renders `<div>`.
-
 `style.bad.tsx` sets the `style` attribute. Use Tailwind classes instead of inline styles.
 
 `style.good.tsx` sets `className`.

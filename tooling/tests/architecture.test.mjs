@@ -186,7 +186,6 @@ test('unclassified source files are rejected', async () => {
 test('shared conventions are active in TypeScript', async () => {
   await Promise.all(
     [
-      ['let value = 1;', 'no-restricted-syntax'],
       ['export const won = true;', 'policy/boolean-prefix'],
       ['export const join = (left: string, right: string): string => left + right;', 'policy/named-parameters'],
       ['declare const values: number[]; if (values.length) {}', 'policy/array-emptiness'],
@@ -644,7 +643,7 @@ test('google and nasa checks reject the added forms', async () => {
   await check({
     filePath: paths.application,
     code: 'export const read = (): number => { while (true) { return 1; } };\n',
-    rule: 'no-restricted-syntax',
+    rule: 'policy/bounded-loop',
     shouldFail: true,
   });
 });
@@ -690,33 +689,34 @@ test('message objects follow smallest scope without permitting inline messages',
   );
 });
 
-test('const-only rejects while and do loops without asking for mutable counters', async () => {
-  const eslint = new ESLint();
-  await Promise.all(
-    [
-      'export const run = (): void => { const state = { count: 0 }; while (state.count < 1) { state.count += 1; } };\n',
-      'export const run = (): void => { const state = { count: 0 }; do { state.count += 1; } while (state.count < 1); };\n',
-    ].map(async (code) => {
-      const [result] = await eslint.lintText(code, { filePath: paths.secondary });
-      assert.equal(result.fatalErrorCount, 0);
-      const messages = result.messages;
-      assert.equal(
-        messages.some((message) => message.ruleId === 'no-restricted-syntax'),
-        true,
-      );
-      assert.equal(
-        messages.some((message) => message.ruleId === 'policy/bounded-loop'),
-        false,
-      );
-    }),
-  );
-  const [result] = await eslint.lintText('export const values = [0, 1].map((value) => value + 1);\n', {
+test('loops and landmark elements are allowed', async () => {
+  await check({
     filePath: paths.secondary,
+    code: 'export const total = (values: readonly number[]): number => { let sum = 0; for (const value of values) { sum += value; } return sum; };\n',
+    rule: 'no-restricted-syntax',
+    shouldFail: false,
   });
-  assert.deepEqual(result.messages, []);
+  await check({
+    filePath: paths.secondary,
+    code: 'export const read = (): number => { let count = 0; while (count < 1) { count += 1; } return count; };\n',
+    rule: 'policy/bounded-loop',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.secondary,
+    code: 'export const read = (): number => { let count = 0; do { count += 1; } while (count < 1); return count; };\n',
+    rule: 'policy/bounded-loop',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const Title = (): JSX.Element => <main><h1>Orders</h1><p>Open</p><nav>Menu</nav></main>;\n',
+    rule: 'no-restricted-syntax',
+    shouldFail: false,
+  });
 });
 
-test('bounded loops remain available without the const-only policy', async () => {
+test('bounded loops remain available with the nasa group alone', async () => {
   const eslint = new ESLint({
     overrideConfigFile: true,
     overrideConfig: defineConfig(process.cwd(), { groups: ['nasa'], on: [], off: [] }),
@@ -868,7 +868,7 @@ test('a pending useState flag is a mutation', async () => {
 test('lint suppression comments are rejected', async () => {
   await check({
     filePath: paths.application,
-    code: '// eslint-disable-next-line no-restricted-syntax\nlet value = 1;\n',
+    code: '// eslint-disable-next-line no-restricted-syntax\nvar value = 1;\n',
     rule: 'policy/no-lint-suppression',
     shouldFail: true,
   });

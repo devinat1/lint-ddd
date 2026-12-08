@@ -32,9 +32,6 @@ type FunctionNode = TSESTree.FunctionDeclaration | TSESTree.FunctionExpression |
 
 const coreLayers = new Set<Layer>(['domain', 'ports', 'application']);
 
-/**
- *
- */
 export const layerOf = ({ filename }: { filename: string }): Layer | null => {
   const normalized = filename.replaceAll('\\', '/');
   if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized)) {

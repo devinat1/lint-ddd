@@ -106,10 +106,10 @@ test('init --full and enable accept the nasa group and the added rules', async (
   assert.deepEqual(selection.on, []);
   assert.deepEqual(selection.off, []);
   assert.equal((await run({ cwd: root, args: ['enable', 'policy/checked-return'] })).code, 0);
-  assert.equal((await run({ cwd: root, args: ['enable', 'jsdoc/require-jsdoc'] })).code, 0);
+  assert.equal((await run({ cwd: root, args: ['enable', 'jsdoc/no-types'] })).code, 0);
   assert.equal((await run({ cwd: root, args: ['enable', 'policy/no-enum-boolean'] })).code, 0);
   const enabled = await readJson(join(root, 'lint-ddd.config.json'));
-  assert.deepEqual(enabled.on, ['jsdoc/require-jsdoc', 'policy/checked-return', 'policy/no-enum-boolean']);
+  assert.deepEqual(enabled.on, ['jsdoc/no-types', 'policy/checked-return', 'policy/no-enum-boolean']);
   const packageJson = await readJson(join(root, 'package.json'));
   const devDependencies6 = packageJson.devDependencies;
   assert.equal(typeof devDependencies6['eslint-plugin-jsdoc'], 'string');
@@ -328,7 +328,7 @@ test('dry-run lints a trial selection without writing it', async () => {
   const root = await createRoot();
   const saved = '{"groups":["codely"],"on":[],"off":[]}\n';
   await writeFile(join(root, 'lint-ddd.config.json'), saved);
-  await writeFile(join(root, 'sample.js'), 'let value = 1;\n');
+  await writeFile(join(root, 'sample.js'), 'var value = 1;\n');
   const failed = await run({ cwd: root, args: ['dry-run', '--on', 'no-restricted-syntax'] });
   assert.equal(failed.code, 1, failed.stderr);
   assert.match(failed.stdout, /no-restricted-syntax/);

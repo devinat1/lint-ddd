@@ -10,15 +10,7 @@ export const codeRules = {
   'import/no-cycle': 'error',
   'no-restricted-syntax': [
     'error',
-    {
-      selector: "VariableDeclaration[kind='let']",
-      message: 'Use const and immutable transformations instead of let.',
-    },
     { selector: "VariableDeclaration[kind='var']", message: 'Use const instead of var.' },
-    {
-      selector: 'ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement',
-      message: 'Use array or stream methods instead of loop statements.',
-    },
     { selector: 'TSNonNullExpression', message: 'Narrow nullable values instead of asserting non-null.' },
     {
       selector: "ImportExpression[source.type!='Literal']",
@@ -85,19 +77,6 @@ export const codeRules = {
     'error',
     { '**/*.{ts,tsx,js,jsx,mjs,cjs}': filenamePattern },
     { ignoreMiddleExtensions: true },
-  ],
-  'jsdoc/require-jsdoc': [
-    'error',
-    {
-      publicOnly: true,
-      require: {
-        ArrowFunctionExpression: true,
-        ClassDeclaration: true,
-        FunctionDeclaration: true,
-        FunctionExpression: true,
-      },
-      contexts: ['ExportNamedDeclaration > TSInterfaceDeclaration'],
-    },
   ],
   'jsdoc/no-types': 'error',
 };
@@ -248,10 +227,6 @@ export const frontendRules = {
   'no-restricted-syntax': [
     'error',
     ...inner.slice(1),
-    {
-      selector: 'JSXOpeningElement[name.name=/^(p|h[1-6]|section|article|header|footer|main|nav|aside)$/]',
-      message: 'Use div or span for layout and prose.',
-    },
     { selector: "JSXAttribute[name.name='style']", message: 'Use Tailwind classes instead of inline styles.' },
     {
       selector: "JSXExpressionContainer > LogicalExpression[operator='&&']",

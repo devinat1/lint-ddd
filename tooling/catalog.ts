@@ -77,7 +77,6 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
       'no-implicit-coercion',
       'import/no-default-export',
       'check-file/filename-naming-convention',
-      'jsdoc/require-jsdoc',
       'jsdoc/no-types',
       'policy/expected-result',
     ],
@@ -134,9 +133,6 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
   },
 ];
 
-/**
- *
- */
 export interface Selection {
   groups: string[];
   on: string[];
@@ -152,23 +148,14 @@ export const ruleIds = groups.flatMap((group) => {
 const listed = ({ names, allowed }: { names: readonly string[]; allowed: readonly string[] }): string[] =>
   allowed.filter((name) => names.includes(name));
 
-/**
- *
- */
 export const orderSelection = (selection: Selection): Selection => ({
   groups: listed({ names: selection.groups, allowed: groupNames }),
   on: listed({ names: selection.on, allowed: ruleIds }),
   off: listed({ names: selection.off, allowed: ruleIds }),
 });
 
-/**
- *
- */
 export const fullSelection = (): Selection => ({ groups: [...groupNames], on: [], off: [] });
 
-/**
- *
- */
 export const isRuleActive = ({ selection, ruleId }: { selection: Selection; ruleId: string }): boolean => {
   const ruleGroups = new Map(
     groups.flatMap((group) => {
@@ -192,9 +179,6 @@ export const isRuleActive = ({ selection, ruleId }: { selection: Selection; rule
   return groupName !== undefined && groups2.includes(groupName);
 };
 
-/**
- *
- */
 export const selectionFromFlags = ({
   isFull,
   only,
@@ -252,9 +236,6 @@ const nameKind = (name: string): 'group' | 'rule' => {
   throw new Error(`Unknown group or rule: ${name}.`);
 };
 
-/**
- *
- */
 export const enableName = ({ selection, name }: { selection: Selection; name: string }): Selection => {
   if (nameKind(name) === 'group') {
     return orderSelection({ ...selection, groups: [...selection.groups, name] });
@@ -269,9 +250,6 @@ export const enableName = ({ selection, name }: { selection: Selection; name: st
   });
 };
 
-/**
- *
- */
 export const disableName = ({ selection, name }: { selection: Selection; name: string }): Selection => {
   if (nameKind(name) === 'group') {
     const groups3 = selection.groups;
@@ -288,9 +266,6 @@ export const disableName = ({ selection, name }: { selection: Selection; name: s
   });
 };
 
-/**
- *
- */
 export const changeNames = ({
   selection,
   names,
@@ -306,9 +281,6 @@ export const changeNames = ({
     selection,
   );
 
-/**
- *
- */
 export const parseSelection = (value: unknown): Selection => {
   const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -332,17 +304,11 @@ export const parseSelection = (value: unknown): Selection => {
   });
 };
 
-/**
- *
- */
 export interface TreeCursor {
   readonly group: number;
   readonly rule: number | null;
 }
 
-/**
- *
- */
 export interface TreeState {
   readonly cursor: TreeCursor;
   readonly expanded: number | null;
@@ -350,9 +316,6 @@ export interface TreeState {
   readonly emptyOn: readonly number[];
 }
 
-/**
- *
- */
 export const treeFromSelection = ({
   selection,
   catalog,
@@ -376,15 +339,9 @@ export const treeFromSelection = ({
   }),
 });
 
-/**
- *
- */
 export const sameCursor = ({ left, right }: { left: TreeCursor; right: TreeCursor }): boolean =>
   left.group === right.group && left.rule === right.rule;
 
-/**
- *
- */
 export const visibleRows = (state: TreeState): readonly TreeCursor[] => {
   const rulesOn2 = state.rulesOn;
 
@@ -394,9 +351,6 @@ export const visibleRows = (state: TreeState): readonly TreeCursor[] => {
   ]);
 };
 
-/**
- *
- */
 export const movedCursor = ({ name, state }: { name: string; state: TreeState }): TreeCursor | undefined => {
   if (name !== 'up' && name !== 'down') {
     return undefined;
@@ -412,9 +366,6 @@ export const movedCursor = ({ name, state }: { name: string; state: TreeState })
   return rows[(current + delta) % rows.length];
 };
 
-/**
- *
- */
 export const nextExpanded = ({ name, state }: { name: string; state: TreeState }): number | null | undefined => {
   if (name !== 'left' && name !== 'right') {
     return undefined;
@@ -433,9 +384,6 @@ export const nextExpanded = ({ name, state }: { name: string; state: TreeState }
   return group;
 };
 
-/**
- *
- */
 export const keptCursor = ({ name, state }: { name: string; state: TreeState }): TreeCursor => {
   const cursor3 = state.cursor;
   if (name === 'left' && cursor3.rule !== null) {
@@ -447,9 +395,6 @@ export const keptCursor = ({ name, state }: { name: string; state: TreeState }):
   return state.cursor;
 };
 
-/**
- *
- */
 export const withGroupRules = ({
   state,
   group,
@@ -467,9 +412,6 @@ export const withGroupRules = ({
   };
 };
 
-/**
- *
- */
 export const toggledRule = ({ state, group, rule }: { state: TreeState; group: number; rule: number }): TreeState => {
   const rulesOn5 = state.rulesOn;
 
@@ -480,9 +422,6 @@ export const toggledRule = ({ state, group, rule }: { state: TreeState; group: n
   });
 };
 
-/**
- *
- */
 export const toggledGroup = (state: TreeState): TreeState => {
   const { group } = state.cursor;
   const rulesOn6 = state.rulesOn;
@@ -502,9 +441,6 @@ export const toggledGroup = (state: TreeState): TreeState => {
   });
 };
 
-/**
- *
- */
 export const toggled = (state: TreeState): TreeState => {
   const { rule } = state.cursor;
   if (rule === null) {
@@ -515,9 +451,6 @@ export const toggled = (state: TreeState): TreeState => {
   return toggledRule({ state, group: cursor2.group, rule });
 };
 
-/**
- *
- */
 export const checklistStep = ({
   name,
   state,
@@ -543,9 +476,6 @@ export const checklistStep = ({
   return { state: { ...state, expanded, cursor: keptCursor({ name, state }) }, isDone: false, shouldDraw: true };
 };
 
-/**
- *
- */
 export const selectionFromTree = ({
   state,
   catalog,

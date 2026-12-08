@@ -2,6 +2,7 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { ASTUtils, ESLintUtils } from '@typescript-eslint/utils';
 import ts from 'typescript';
 
+import { layerOf } from './hexagonal_rules.ts';
 import { readFieldIf } from './read_field.ts';
 
 const createRule = ESLintUtils.RuleCreator(() => 'docs/lint-policy.md');
@@ -705,6 +706,32 @@ export const conventionRules = {
           if (isPackageTest && !isTypeScriptTest) {
             context.report({ node, messageId: 'typescript' });
           }
+        },
+      };
+    },
+  }),
+};
+
+export const expectedResultRules = {
+  'expected-result': createRule({
+    name: 'expected-result',
+    meta: {
+      docs: { description: 'Return a result for an expected failure in the inner layers.' },
+      type: 'problem',
+      schema: [],
+      messages: { result: 'Return a result for an expected failure.' },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      const resultLayers = new Set<string>(['domain', 'ports', 'application', 'presentation']);
+      const layer = layerOf({ filename: context.filename });
+      if (layer === null || !resultLayers.has(layer)) {
+        return {};
+      }
+
+      return {
+        TryStatement(node: TSESTree.TryStatement) {
+          context.report({ node, messageId: 'result' });
         },
       };
     },

@@ -17,6 +17,7 @@ const paths = {
   otherSecondary: 'src/adapters/secondary/fixed/lint_policy_fixture.ts',
   composition: 'src/composition/lint_policy_fixture.ts',
   presentation: 'src/presentation/lint_policy_fixture.tsx',
+  generated: 'src/adapters/primary/web/order.generated.ts',
   unknown: 'src/unclassified/lint_policy_fixture.ts',
   domainTest: 'src/domain/fixture.test.ts',
   domainSpec: 'src/domain/fixture.spec.ts',
@@ -742,4 +743,151 @@ test('bounded loops remain available without the const-only policy', async () =>
     messages.some((message) => message.ruleId === 'policy/bounded-loop'),
     true,
   );
+});
+
+test('type assertions are rejected except as const', async () => {
+  await check({
+    filePath: paths.application,
+    code: 'export const name = (value: string): string => value as string;\n',
+    rule: '@typescript-eslint/consistent-type-assertions',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.application,
+    code: "export const flags = ['a'] as const;\n",
+    rule: '@typescript-eslint/consistent-type-assertions',
+    shouldFail: false,
+  });
+});
+
+test('inner layers return a result instead of try/catch', async () => {
+  const tried = 'export const read = (): string => { try { return "ok"; } catch { return "no"; } };\n';
+  await check({ filePath: paths.application, code: tried, rule: 'policy/expected-result', shouldFail: true });
+  await check({ filePath: paths.primary, code: tried, rule: 'policy/expected-result', shouldFail: false });
+});
+
+test('zod factories belong in a generated file', async () => {
+  const schema = "import { z } from 'zod';\nexport const orderSchema = z.object({ id: z.string() });\n";
+  await check({ filePath: paths.primary, code: schema, rule: 'policy/generated-schema', shouldFail: true });
+  await check({
+    filePath: paths.generated,
+    code: schema,
+    rule: 'policy/generated-schema',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.primary,
+    code: "import { object } from 'zod';\nexport const orderSchema = object({ id: object({}) });\n",
+    rule: 'policy/generated-schema',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.primary,
+    code: 'declare const orderSchema: { parse: (value: string) => string };\nexport const read = (text: string): string => orderSchema.parse(text);\n',
+    rule: 'policy/generated-schema',
+    shouldFail: false,
+  });
+});
+
+test('timers are unavailable and console.error is allowed', async () => {
+  await check({
+    filePath: paths.primary,
+    code: 'export const wait = (done: () => void): void => { setTimeout(done, 0); };\n',
+    rule: 'policy/ambient-effects',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.domain,
+    code: 'console.error("Broken.");\n',
+    rule: 'policy/ambient-effects',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.domain,
+    code: 'console.log("Broken.");\n',
+    rule: 'policy/ambient-effects',
+    shouldFail: true,
+  });
+});
+
+test('presentation may import the React helpers named by the style guide', async () => {
+  await check({
+    filePath: paths.presentation,
+    code: "import { useInterval } from 'usehooks-ts';\nexport const tick = useInterval;\n",
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: "import { useMutation } from '@tanstack/react-query';\nexport const mutate = useMutation;\n",
+    shouldFail: false,
+  });
+});
+
+test('presentation rejects imperative handles and non-dom refs', async () => {
+  await check({
+    filePath: paths.presentation,
+    code: 'export const view = (): null => { useImperativeHandle(null, () => ({})); return null; };\n',
+    rule: 'policy/no-imperative-handle',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const view = (): null => null;\n',
+    rule: 'policy/no-imperative-handle',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const view = (): null => { React.useImperativeHandle(null, () => ({})); return null; };\n',
+    rule: 'policy/no-imperative-handle',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const count = useRef(0);\n',
+    rule: 'policy/dom-ref',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const node = useRef<HTMLDivElement>(null);\n',
+    rule: 'policy/dom-ref',
+    shouldFail: false,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'export const view = (): JSX.Element => { const node = useRef(null); return <div ref={node} />; };\n',
+    rule: 'policy/dom-ref',
+    shouldFail: false,
+  });
+});
+
+test('a pending useState flag is a mutation', async () => {
+  await check({
+    filePath: paths.presentation,
+    code: 'const [isSaving] = useState(false);\nexport const active = isSaving;\n',
+    rule: 'policy/mutation-state',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.presentation,
+    code: 'const [isOpen] = useState(false);\nexport const active = isOpen;\n',
+    rule: 'policy/mutation-state',
+    shouldFail: false,
+  });
+});
+
+test('lint suppression comments are rejected', async () => {
+  await check({
+    filePath: paths.application,
+    code: '// eslint-disable-next-line no-restricted-syntax\nlet value = 1;\n',
+    rule: 'policy/no-lint-suppression',
+    shouldFail: true,
+  });
+  await check({
+    filePath: paths.application,
+    code: 'export const value = 1; // Keep this binding.\n',
+    rule: 'policy/no-lint-suppression',
+    shouldFail: false,
+  });
 });

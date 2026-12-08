@@ -57,7 +57,7 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
   },
   {
     name: 'code-style',
-    detail: 'Complexity, nesting, function length, and cycles.',
+    detail: 'Complexity, nesting, function length, cycles, and expected-failure results.',
     rules: [
       'complexity',
       'max-depth',
@@ -79,6 +79,7 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
       'check-file/filename-naming-convention',
       'jsdoc/require-jsdoc',
       'jsdoc/no-types',
+      'policy/expected-result',
     ],
   },
   {
@@ -95,7 +96,7 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
   },
   {
     name: 'policy-conventions',
-    detail: 'Names, parameters, immutability, and test files.',
+    detail: 'Names, parameters, immutability, test files, and lint comments.',
     rules: [
       'policy/boolean-prefix',
       'policy/named-parameters',
@@ -108,17 +109,29 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
       'policy/readonly-model',
       'no-param-reassign',
       'policy/no-enum-boolean',
+      'policy/no-lint-suppression',
     ],
   },
   {
     name: 'validation',
-    detail: 'Zod for JSON input, named messages, and magic numbers.',
-    rules: ['policy/named-messages', 'policy/validated-input', '@typescript-eslint/no-magic-numbers'],
+    detail: 'Zod for JSON input, generated schemas, named messages, and magic numbers.',
+    rules: [
+      'policy/named-messages',
+      'policy/validated-input',
+      'policy/generated-schema',
+      '@typescript-eslint/no-magic-numbers',
+    ],
   },
   {
     name: 'presentation',
-    detail: 'JSX structure, Tailwind spacing, and React props.',
-    rules: ['policy/static-tailwind', 'policy/used-react-props'],
+    detail: 'JSX structure, Tailwind spacing, React props, and React hooks.',
+    rules: [
+      'policy/static-tailwind',
+      'policy/used-react-props',
+      'policy/no-imperative-handle',
+      'policy/dom-ref',
+      'policy/mutation-state',
+    ],
   },
 ];
 

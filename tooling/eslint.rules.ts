@@ -31,7 +31,7 @@ export const codeRules = {
     { selector: 'CatchClause[param=null]', message: 'Inspect caught failures before using a fallback response.' },
     {
       selector: 'CallExpression[callee.property.name=/^(then|catch)$/]',
-      message: 'Use async/await and try/catch instead of promise chains.',
+      message: 'Use async/await instead of promise chains. Return a result for an expected failure.',
     },
     {
       selector:
@@ -148,10 +148,7 @@ export const strictLintConfiguration = [
         },
       ],
       '@typescript-eslint/restrict-template-expressions': ['error', { allowAny: false, allowNullish: false }],
-      '@typescript-eslint/consistent-type-assertions': [
-        'error',
-        { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' },
-      ],
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
       '@typescript-eslint/explicit-member-accessibility': [
         'error',

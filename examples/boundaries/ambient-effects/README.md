@@ -20,9 +20,9 @@ Import boundaries cannot see a global. This rule allows each ambient effect only
 
 `network.good.ts` calls `fetch` from a secondary adapter.
 
-`timer.bad.ts` calls `setTimeout` from presentation. `setInterval`, `setImmediate`, `queueMicrotask`, their `clear*` partners, `requestAnimationFrame`, and `cancelAnimationFrame` are the same effect.
+`timer.bad.ts` calls `setTimeout` from a primary adapter. `setInterval`, `setImmediate`, `queueMicrotask`, their `clear*` partners, `requestAnimationFrame`, and `cancelAnimationFrame` are the same effect. Presentation was already banned. Adapters are banned too.
 
-`timer.good.ts` schedules from a primary adapter. Secondary adapters may schedule too.
+`timer.good.ts` calls `useInterval` from `usehooks-ts` in presentation. Elsewhere, take a scheduler through a port.
 
 `process.bad.ts` reads `process.env` from a primary adapter. Any use of `process` is the same effect.
 
@@ -31,6 +31,8 @@ Import boundaries cannot see a global. This rule allows each ambient effect only
 `console.bad.ts` logs from the domain.
 
 `console.good.ts` logs from a secondary adapter. Composition may log too.
+
+`console-error.good.ts` calls `console.error` from the domain. `console.log` and the other console methods stay in a secondary adapter or composition.
 
 `buffer.bad.ts` uses `Buffer` in the domain.
 

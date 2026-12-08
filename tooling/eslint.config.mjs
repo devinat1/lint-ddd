@@ -287,6 +287,14 @@ export const pushSourcePolicies = ({ blocks, selection }) => {
   if (validationRules !== undefined) {
     blocks.push({ files: ['src/**/*.{ts,tsx}'], rules: validationRules });
   }
+  const schemaRules = configuredRules(selection, [['policy/generated-schema', 'error']]);
+  if (schemaRules !== undefined) {
+    blocks.push({
+      files: ['src/**/*.{ts,tsx}'],
+      ignores: ['**/*.generated.ts', '**/*.{test,spec}.{ts,tsx}'],
+      rules: schemaRules,
+    });
+  }
   const nullableRules = configuredRules(selection, [['policy/optional-nullable', 'error']]);
   if (nullableRules !== undefined) {
     blocks.push({ files: ['src/{domain,ports}/**/*.ts'], rules: nullableRules });
@@ -308,7 +316,10 @@ const policyBlocks = (selection) => {
   if (!usesPolicy) {
     return [];
   }
-  const commentRules = configuredRules(selection, [['policy/comment-and-log', 'error']]);
+  const commentRules = configuredRules(selection, [
+    ['policy/comment-and-log', 'error'],
+    ['policy/no-lint-suppression', 'error'],
+  ]);
   const blocks = [
     {
       plugins: { policy: policyPlugin },
@@ -327,6 +338,22 @@ const policyBlocks = (selection) => {
   const reactPropRules = configuredRules(selection, [['policy/used-react-props', 'error']]);
   if (reactPropRules !== undefined) {
     blocks.push({ files: ['src/presentation/**/*.tsx'], rules: reactPropRules });
+  }
+  const hookRules = configuredRules(selection, [
+    ['policy/no-imperative-handle', 'error'],
+    ['policy/dom-ref', 'error'],
+    ['policy/mutation-state', 'error'],
+  ]);
+  if (hookRules !== undefined) {
+    blocks.push({ files: ['src/presentation/**/*.{ts,tsx}'], rules: hookRules });
+  }
+  const resultRules = configuredRules(selection, [['policy/expected-result', 'error']]);
+  if (resultRules !== undefined) {
+    blocks.push({
+      files: ['src/{domain,ports,application,presentation}/**/*.{ts,tsx}'],
+      ignores: ['**/*.{test,spec}.{ts,tsx}'],
+      rules: resultRules,
+    });
   }
   pushLayerPolicies({ blocks, selection });
 
@@ -373,7 +400,16 @@ export const externalDependencies = {
   primary: ['zod', 'node:http'],
   secondary: ['zod', 'node:crypto'],
   composition: ['zod'],
-  presentation: ['react', 'react-dom', 'react/jsx-runtime', 'next', 'next/link', 'next/navigation'],
+  presentation: [
+    'react',
+    'react-dom',
+    'react/jsx-runtime',
+    'next',
+    'next/link',
+    'next/navigation',
+    'usehooks-ts',
+    '@tanstack/react-query',
+  ],
 };
 
 /**

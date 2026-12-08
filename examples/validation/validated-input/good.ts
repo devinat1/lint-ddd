@@ -1,6 +1,4 @@
-// src/adapters/primary/http/read-order.ts
-import { z } from "zod";
-
-const orderSchema = z.object({ id: z.string() });
+// src/adapters/primary/http/read_order.ts
+import { orderSchema } from "./order.generated.ts";
 
 export const readOrder = (text: string): { id: string } => orderSchema.parse(JSON.parse(text));

@@ -36,7 +36,7 @@ This one rule bans several syntax patterns. Each pair below isolates one pattern
 
 `catch.good.ts` names the caught failure `error` before returning the fallback.
 
-`promise.bad.ts` chains `.then`. `.then` and `.catch` are both banned. The message is: use async/await and try/catch instead of promise chains.
+`promise.bad.ts` chains `.then`. `.then` and `.catch` are both banned. The message is: use async/await instead of promise chains. Return a result for an expected failure.
 
 `promise.good.ts` uses `await` inside an `async` function.
 

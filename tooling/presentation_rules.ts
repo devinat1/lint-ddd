@@ -173,6 +173,59 @@ export const presentationRules = {
       };
     },
   }),
+  'no-imperative-handle': createRule({
+    name: 'no-imperative-handle',
+    meta: {
+      docs: { description: 'Reject useImperativeHandle.' },
+      type: 'problem',
+      schema: [],
+      messages: { handle: 'Refactor the component and use state instead of useImperativeHandle.' },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      return {
+        CallExpression(node: TSESTree.CallExpression) {
+          if (hookName(node) === 'useImperativeHandle') {
+            context.report({ node, messageId: 'handle' });
+          }
+        },
+      };
+    },
+  }),
+  'dom-ref': createRule({
+    name: 'dom-ref',
+    meta: {
+      docs: { description: 'Allow useRef only for a DOM element.' },
+      type: 'problem',
+      schema: [],
+      messages: { ref: 'useRef is only for a DOM element. Pass the ref to JSX or type it as an element.' },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      return {
+        CallExpression(node: TSESTree.CallExpression) {
+          reportUseRef({ context, node });
+        },
+      };
+    },
+  }),
+  'mutation-state': createRule({
+    name: 'mutation-state',
+    meta: {
+      docs: { description: 'Reject a useState flag for an in-progress action.' },
+      type: 'suggestion',
+      schema: [],
+      messages: { mutation: 'Use a React Query mutation instead of this useState flag.' },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      return {
+        VariableDeclarator(node: TSESTree.VariableDeclarator) {
+          reportPendingFlag({ context, node });
+        },
+      };
+    },
+  }),
 };
 
 type ClassContext = TSESLint.RuleContext<'margin' | 'spacing' | 'redundant', []>;
@@ -501,5 +554,173 @@ function reportUnusedProps({ context, node }: { context: PropContext; node: Comp
     reportUnusedPattern({ context, parameter, fields });
   } else if (parameter.type === 'Identifier') {
     reportUnusedBinding({ context, node, parameter, fields });
+  }
+}
+
+type RefContext = TSESLint.RuleContext<'ref', []>;
+type MutationContext = TSESLint.RuleContext<'mutation', []>;
+
+function unwrapChain(node: TSESTree.Node): TSESTree.Node {
+  if (node.type === 'ChainExpression') {
+    return node.expression;
+  }
+
+  return node;
+}
+
+function hookName(node: TSESTree.CallExpression): string | null {
+  const callee = unwrapChain(node.callee);
+  if (callee.type === 'Identifier') {
+    return callee.name;
+  }
+  if (callee.type !== 'MemberExpression' || callee.computed) {
+    return null;
+  }
+  const object = callee.object;
+  const property = callee.property;
+  if (object.type !== 'Identifier' || object.name !== 'React' || property.type !== 'Identifier') {
+    return null;
+  }
+
+  return property.name;
+}
+
+function isElementName(node: TSESTree.Node): boolean {
+  if (node.type !== 'TSTypeReference') {
+    return false;
+  }
+  const typeName = node.typeName;
+  const elementName = /^(?:HTML[A-Za-z0-9]*Element|SVG[A-Za-z0-9]*Element|Element)$/;
+
+  return typeName.type === 'Identifier' && elementName.test(typeName.name);
+}
+
+function isNullishKeyword(node: TSESTree.Node): boolean {
+  return node.type === 'TSNullKeyword' || node.type === 'TSUndefinedKeyword';
+}
+
+function isDomType(node: TSESTree.Node): boolean {
+  if (isElementName(node)) {
+    return true;
+  }
+  if (node.type !== 'TSUnionType') {
+    return false;
+  }
+  const types = node.types;
+  const isElementOrNull = (part: TSESTree.Node): boolean => isElementName(part) || isNullishKeyword(part);
+
+  return types.some(isElementName) && types.every(isElementOrNull);
+}
+
+function firstTypeArgument(node: TSESTree.CallExpression): TSESTree.Node | null {
+  const typeArguments = node.typeArguments;
+  if (typeArguments === undefined) {
+    return null;
+  }
+  const params = typeArguments.params;
+
+  return params.at(0) ?? null;
+}
+
+function jsxAttributeName(node: TSESTree.JSXAttribute): string | null {
+  const name = node.name;
+
+  return name.type === 'JSXIdentifier' ? name.name : null;
+}
+
+function isRefValue(node: TSESTree.Node): boolean {
+  const parent = node.parent;
+  if (parent === undefined || parent.type !== 'JSXExpressionContainer') {
+    return false;
+  }
+  const attribute = parent.parent;
+  if (attribute.type !== 'JSXAttribute') {
+    return false;
+  }
+
+  return jsxAttributeName(attribute) === 'ref';
+}
+
+function bindingReferences({
+  sourceCode,
+  declarator,
+}: {
+  sourceCode: TSESLint.SourceCode;
+  declarator: TSESTree.VariableDeclarator;
+}): readonly TSESLint.Scope.Reference[] {
+  const id = declarator.id;
+  if (id.type !== 'Identifier') {
+    return [];
+  }
+  const declaration = declarator.parent;
+  const variables = sourceCode.getDeclaredVariables(declaration);
+  const variable = variables.find((entry) => entry.name === id.name);
+  const references = variable?.references;
+
+  return references ?? [];
+}
+
+function isRefBinding({
+  sourceCode,
+  node,
+}: {
+  sourceCode: TSESLint.SourceCode;
+  node: TSESTree.CallExpression;
+}): boolean {
+  if (isRefValue(node)) {
+    return true;
+  }
+  const parent = node.parent;
+  if (parent.type !== 'VariableDeclarator') {
+    return false;
+  }
+
+  return bindingReferences({ sourceCode, declarator: parent }).some((reference) => isRefValue(reference.identifier));
+}
+
+function reportUseRef({ context, node }: { context: RefContext; node: TSESTree.CallExpression }): void {
+  if (hookName(node) !== 'useRef') {
+    return;
+  }
+  const typeArgument = firstTypeArgument(node);
+  if (typeArgument !== null && isDomType(typeArgument)) {
+    return;
+  }
+  const sourceCode = context.sourceCode;
+  if (isRefBinding({ sourceCode, node })) {
+    return;
+  }
+  context.report({ node, messageId: 'ref' });
+}
+
+function patternName(node: TSESTree.Node | null): string | null {
+  if (node === null) {
+    return null;
+  }
+  if (node.type === 'Identifier') {
+    return node.name;
+  }
+  if (node.type !== 'AssignmentPattern') {
+    return null;
+  }
+  const left = node.left;
+
+  return left.type === 'Identifier' ? left.name : null;
+}
+
+function reportPendingFlag({ context, node }: { context: MutationContext; node: TSESTree.VariableDeclarator }): void {
+  const pendingFlag = /^is[A-Z].*ing$/;
+  const init = node.init;
+  if (init === null || init.type !== 'CallExpression' || hookName(init) !== 'useState') {
+    return;
+  }
+  const id = node.id;
+  if (id.type !== 'ArrayPattern') {
+    return;
+  }
+  const elements = id.elements;
+  const name = patternName(elements.at(0) ?? null);
+  if (name !== null && pendingFlag.test(name)) {
+    context.report({ node, messageId: 'mutation' });
   }
 }

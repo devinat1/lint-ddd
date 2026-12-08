@@ -56,6 +56,37 @@ export const validationRules = {
       };
     },
   }),
+  'generated-schema': createRule({
+    name: 'generated-schema',
+    meta: {
+      docs: { description: 'Keep handwritten Zod factories out of source files.' },
+      type: 'problem',
+      schema: [],
+      messages: {
+        generated: 'Do not hand-write a Zod schema. Generate it into a *.generated.ts file.',
+      },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      if (isGeneratedOrTest(context.filename)) {
+        return {};
+      }
+      const names: { namespaces: string[]; factories: string[] } = { namespaces: [], factories: [] };
+
+      return {
+        Program(node: TSESTree.Program) {
+          const collected = collectZodNames(node);
+          const collectedNamespaces = collected.namespaces;
+          const collectedFactories = collected.factories;
+          names.namespaces = collectedNamespaces.concat();
+          names.factories = collectedFactories.concat();
+        },
+        CallExpression(node: TSESTree.CallExpression) {
+          reportHandwrittenSchema({ context, node, names });
+        },
+      };
+    },
+  }),
 };
 
 type SchemaContext = TSESLint.RuleContext<'schema', []>;
@@ -272,4 +303,155 @@ function reportRawBody({
   if (isUntypedBody && !isValidated({ node, context, services })) {
     context.report({ node, messageId: 'schema' });
   }
+}
+
+interface ZodNames {
+  namespaces: readonly string[];
+  factories: readonly string[];
+}
+
+const emptyZodNames: ZodNames = { namespaces: [], factories: [] };
+type GeneratedContext = TSESLint.RuleContext<'generated', []>;
+
+function isGeneratedOrTest(filename: string): boolean {
+  const normalized = filename.replaceAll('\\', '/');
+
+  return normalized.endsWith('.generated.ts') || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized);
+}
+
+function localBinding(specifier: TSESTree.ImportClause): string {
+  const local = specifier.local;
+
+  return local.name;
+}
+
+function zodNamesFromSpecifier(specifier: TSESTree.ImportClause): ZodNames {
+  if (specifier.type === 'ImportNamespaceSpecifier' || specifier.type === 'ImportDefaultSpecifier') {
+    return { namespaces: [localBinding(specifier)], factories: [] };
+  }
+  if (specifier.importKind === 'type') {
+    return emptyZodNames;
+  }
+  const imported = specifier.imported;
+  const importedName = imported.type === 'Identifier' ? imported.name : null;
+  if (importedName === 'z') {
+    return { namespaces: [localBinding(specifier)], factories: [] };
+  }
+
+  return { namespaces: [], factories: [localBinding(specifier)] };
+}
+
+function zodNamesFromImport(node: TSESTree.ImportDeclaration): ZodNames {
+  const source = node.source;
+  if (source.value !== 'zod' || node.importKind === 'type') {
+    return emptyZodNames;
+  }
+  const specifiers = node.specifiers;
+
+  return specifiers.reduce((names: ZodNames, specifier) => {
+    const read = zodNamesFromSpecifier(specifier);
+    const namespaces = names.namespaces;
+    const factories = names.factories;
+    const readNamespaces = read.namespaces;
+    const readFactories = read.factories;
+
+    return {
+      namespaces: namespaces.concat(readNamespaces),
+      factories: factories.concat(readFactories),
+    };
+  }, emptyZodNames);
+}
+
+function collectZodNames(node: TSESTree.Program): ZodNames {
+  const body = node.body;
+
+  return body.reduce((names: ZodNames, statement) => {
+    if (statement.type !== 'ImportDeclaration') {
+      return names;
+    }
+    const read = zodNamesFromImport(statement);
+    const namespaces = names.namespaces;
+    const factories = names.factories;
+    const readNamespaces = read.namespaces;
+    const readFactories = read.factories;
+
+    return {
+      namespaces: namespaces.concat(readNamespaces),
+      factories: factories.concat(readFactories),
+    };
+  }, emptyZodNames);
+}
+
+function unwrapChain(node: TSESTree.Node): TSESTree.Node {
+  if (node.type === 'ChainExpression') {
+    return node.expression;
+  }
+
+  return node;
+}
+
+function identifierRoot(node: TSESTree.Node): TSESTree.Identifier | null {
+  const steps = Array.from({ length: 8 });
+  const found = steps.reduce(
+    (state: { node: TSESTree.Node; isDone: boolean }) => {
+      if (state.isDone) {
+        return state;
+      }
+      const current = unwrapChain(state.node);
+      if (current.type === 'Identifier' || current.type !== 'MemberExpression') {
+        return { node: current, isDone: true };
+      }
+      const object = current.object;
+
+      return { node: object, isDone: false };
+    },
+    { node, isDone: false },
+  );
+  const current = unwrapChain(found.node);
+
+  return current.type === 'Identifier' ? current : null;
+}
+
+function calledName(node: TSESTree.MemberExpression): string | null {
+  const property = node.property;
+  if (!node.computed && property.type === 'Identifier') {
+    return property.name;
+  }
+  if (property.type === 'Literal' && typeof property.value === 'string') {
+    return property.value;
+  }
+
+  return null;
+}
+
+function reportHandwrittenSchema({
+  context,
+  node,
+  names,
+}: {
+  context: GeneratedContext;
+  node: TSESTree.CallExpression;
+  names: ZodNames;
+}): void {
+  const callee = unwrapChain(node.callee);
+  const factories = names.factories;
+  if (callee.type === 'Identifier' && factories.includes(callee.name)) {
+    context.report({ node, messageId: 'generated' });
+
+    return;
+  }
+  if (callee.type !== 'MemberExpression') {
+    return;
+  }
+  const root = identifierRoot(callee.object);
+  const namespaces = names.namespaces;
+  if (root === null || !namespaces.includes(root.name)) {
+    return;
+  }
+  const method = calledName(callee);
+  const schemaMethods = new Set(['parse', 'safeParse', 'refine', 'superRefine', 'transform']);
+  if (method !== null && schemaMethods.has(method)) {
+    return;
+  }
+  context.report({ node, messageId: 'generated' });
 }

@@ -1,4 +1,8 @@
-// src/adapters/primary/web/wait.ts
-export const wait = (done: () => void): void => {
-  setTimeout(done, 0);
+// src/presentation/order.tsx
+import { useInterval } from "usehooks-ts";
+
+export const OrderCard = (): null => {
+  useInterval(() => undefined, 1000);
+
+  return null;
 };

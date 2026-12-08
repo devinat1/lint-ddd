@@ -32,7 +32,10 @@ type FunctionNode = TSESTree.FunctionDeclaration | TSESTree.FunctionExpression |
 
 const coreLayers = new Set<Layer>(['domain', 'ports', 'application']);
 
-const layerOf = ({ filename }: { filename: string }): Layer | null => {
+/**
+ *
+ */
+export const layerOf = ({ filename }: { filename: string }): Layer | null => {
   const normalized = filename.replaceAll('\\', '/');
   if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(normalized)) {
     return null;
@@ -329,9 +332,13 @@ export const hexagonalRules = {
         clock: 'Read Date only in a secondary adapter. Pass time in as a number.',
         random: 'Draw randomness only in a secondary adapter.',
         network: 'Call the network only in a secondary adapter.',
-        timer: 'Schedule time only in a primary or secondary adapter.',
+        timer:
+          'Do not schedule with setTimeout or setInterval. In React, use useInterval from usehooks-ts. ' +
+          'Elsewhere, take a scheduler through a port.',
         process: 'Read process only in composition, then pass the value in.',
-        console: 'Log through a port. console belongs in a secondary adapter or composition.',
+        console:
+          'Log through a port. console.log belongs in a secondary adapter or composition. ' +
+          'console.error may report an unexpected failure in any layer.',
         buffer: 'Use Buffer only in an adapter.',
         path: 'Use __dirname and __filename only in a secondary adapter or composition.',
         loading: 'Load modules dynamically only from an adapter, composition, or presentation.',
@@ -666,7 +673,7 @@ function reportAmbient({
     clock: ['secondary'],
     random: ['secondary'],
     network: ['secondary'],
-    timer: ['primary', 'secondary'],
+    timer: [],
     process: ['composition'],
     console: ['secondary', 'composition'],
     buffer: ['primary', 'secondary'],
@@ -713,6 +720,14 @@ function effectForUse({ name, members }: { name: string; members: readonly strin
   };
   if (name === '__dirname' || name === '__filename') {
     return 'path';
+  }
+  if (name === 'console') {
+    const member = members[0];
+    if (member === 'error') {
+      return null;
+    }
+
+    return 'console';
   }
   if (!Object.hasOwn(specificMembers, name)) {
     return ownedEffect({ record: identifierEffects, name });

@@ -38,7 +38,7 @@ test('catalog lists the authored rules', () => {
     'presentation',
   ]);
   assert.deepEqual(rulesFor('codely'), []);
-  assert.deepEqual(rulesFor('code-style'), Object.keys(codeRules));
+  assert.deepEqual(rulesFor('code-style'), [...Object.keys(codeRules), 'policy/expected-result']);
   const entry = strictLintConfiguration[0];
   assert.deepEqual(rulesFor('strict-types'), Object.keys(entry.rules));
   assert.deepEqual(rulesFor('nasa'), ['no-labels', ...prefixed(nasaRules)]);
@@ -50,6 +50,7 @@ test('catalog lists the authored rules', () => {
       'policy/readonly-model',
       'no-param-reassign',
       'policy/no-enum-boolean',
+      'policy/no-lint-suppression',
     ]),
   );
   assert.deepEqual(

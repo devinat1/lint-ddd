@@ -191,6 +191,31 @@ export const boundaryRules = {
       };
     },
   }),
+  'no-lint-suppression': createRule({
+    name: 'no-lint-suppression',
+    meta: {
+      docs: { description: 'Reject lint suppression comments.' },
+      type: 'problem',
+      schema: [],
+      messages: {
+        suppression:
+          'Do not bypass a lint rule with a suppression comment. Turn the rule off in config when a human approves the exception.',
+      },
+      defaultOptions: ruleOptions,
+    },
+    create(context) {
+      return {
+        Program() {
+          const sourceCode = context.sourceCode;
+          sourceCode.getAllComments().forEach((comment) => {
+            if (/eslint-disable|eslint-enable|oxlint-disable|biome-ignore/.test(comment.value)) {
+              context.report({ loc: comment.loc, messageId: 'suppression' });
+            }
+          });
+        },
+      };
+    },
+  }),
   'named-messages': createRule({
     name: 'named-messages',
     meta: {

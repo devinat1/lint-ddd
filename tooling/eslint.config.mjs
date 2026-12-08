@@ -541,7 +541,6 @@ const nasaBlocks = (selection) => {
     ['policy/no-recursion', 'error'],
     ['policy/bounded-loop', isRuleActive({ selection, ruleId: 'no-restricted-syntax' }) ? 'off' : 'error'],
     ['policy/smallest-scope', 'error'],
-    ['policy/single-dereference', 'error'],
   ]);
   const checked = configuredRules(selection, [['policy/checked-return', 'error']]);
   const enumRules = configuredRules(selection, [['policy/no-enum-boolean', 'error']]);

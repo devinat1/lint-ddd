@@ -817,26 +817,6 @@ export const nasaRules = {
       };
     },
   }),
-  'single-dereference': createRule({
-    name: 'single-dereference',
-    meta: {
-      docs: { description: 'Allow one member access, then a local.' },
-      type: 'problem',
-      schema: [],
-      messages: { chain: 'Assign the inner member to a local before reading another member.' },
-      defaultOptions: ruleOptions,
-    },
-    create(context) {
-      return {
-        MemberExpression(node) {
-          const object2 = node.object;
-          if (object2.type === 'MemberExpression') {
-            context.report({ node, messageId: 'chain' });
-          }
-        },
-      };
-    },
-  }),
 };
 
 export const enumBooleanRule = {

@@ -105,11 +105,11 @@ test('init --full and enable accept the nasa group and the added rules', async (
   assert.ok(groups2.includes('nasa'));
   assert.deepEqual(selection.on, []);
   assert.deepEqual(selection.off, []);
-  assert.equal((await run({ cwd: root, args: ['enable', 'policy/single-dereference'] })).code, 0);
+  assert.equal((await run({ cwd: root, args: ['enable', 'policy/checked-return'] })).code, 0);
   assert.equal((await run({ cwd: root, args: ['enable', 'jsdoc/require-jsdoc'] })).code, 0);
   assert.equal((await run({ cwd: root, args: ['enable', 'policy/no-enum-boolean'] })).code, 0);
   const enabled = await readJson(join(root, 'lint-ddd.config.json'));
-  assert.deepEqual(enabled.on, ['jsdoc/require-jsdoc', 'policy/single-dereference', 'policy/no-enum-boolean']);
+  assert.deepEqual(enabled.on, ['jsdoc/require-jsdoc', 'policy/checked-return', 'policy/no-enum-boolean']);
   const packageJson = await readJson(join(root, 'package.json'));
   const devDependencies6 = packageJson.devDependencies;
   assert.equal(typeof devDependencies6['eslint-plugin-jsdoc'], 'string');

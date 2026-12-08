@@ -84,14 +84,13 @@ export const groups: readonly { name: string; detail: string; rules: readonly st
   },
   {
     name: 'nasa',
-    detail: 'Simple control flow, bounded loops, small scope, checked returns, and one member access.',
+    detail: 'Simple control flow, bounded loops, small scope, and checked returns.',
     rules: [
       'no-labels',
       'policy/no-recursion',
       'policy/bounded-loop',
       'policy/smallest-scope',
       'policy/checked-return',
-      'policy/single-dereference',
     ],
   },
   {

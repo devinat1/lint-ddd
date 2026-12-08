@@ -647,18 +647,6 @@ test('google and nasa checks reject the added forms', async () => {
     rule: 'no-restricted-syntax',
     shouldFail: true,
   });
-  await check({
-    filePath: paths.application,
-    code: 'const box = { inner: { value: 1 } };\nexport const value = box.inner.value;\n',
-    rule: 'policy/single-dereference',
-    shouldFail: true,
-  });
-  await check({
-    filePath: paths.application,
-    code: 'const box = { inner: { value: 1 } };\nconst inner = box.inner;\nexport const value = inner.value;\n',
-    rule: 'policy/single-dereference',
-    shouldFail: false,
-  });
 });
 
 test('unused boolean parameters keep the underscore and boolean prefix conventions', async () => {

@@ -1,6 +1,6 @@
 {
   "name": "lint-ddd",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "description": "Lint rules for a TypeScript ports-and-adapters codebase.",
   "license": "MIT",
   "repository": {

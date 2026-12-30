@@ -66,10 +66,9 @@ jobs:
 
       - name: Publish the next patch
         if: steps.gate.outputs.released != 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
+          npm install -g npm@11
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           npm version patch -m "Release %s [skip ci]"
@@ -78,10 +77,6 @@ jobs:
           if npm view "${name}@${version}" version >/dev/null 2>&1; then
             echo "${name}@${version} is already published."
           else
-            if [ -z "${NODE_AUTH_TOKEN}" ]; then
-              echo "Add an npm Automation token as the NPM_TOKEN repository secret."
-              exit 1
-            fi
             npm publish --provenance --access public
           fi
           git push --follow-tags origin main
